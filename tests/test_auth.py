@@ -115,3 +115,10 @@ def test_passwords_are_hashed_not_stored():
     assert security.verify_password("Some-pass-123", hashed)
     assert not security.verify_password("other", hashed)
     assert not security.verify_password("anything", None)
+
+
+def test_blank_jwt_secret_falls_back_to_default(monkeypatch):
+    from app.core.config import Settings
+
+    monkeypatch.setenv("CURANEX_JWT_SECRET", "")
+    assert Settings(_env_file=None).jwt_secret == Settings.model_fields["jwt_secret"].default

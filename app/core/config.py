@@ -2,6 +2,7 @@
 
 from functools import lru_cache
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -34,6 +35,15 @@ class Settings(BaseSettings):
     rag_top_k: int = 5
     # Cosine cut-off below which chunks are dropped. Model-dependent; tune with app.rag.evaluate.
     rag_min_score: float = 0.0
+
+    @field_validator("jwt_secret", mode="before")
+    @classmethod
+    def _blank_secret_uses_default(cls, value):
+        # A copied .env.example leaves CURANEX_JWT_SECRET= empty; treat that as unset so
+        # development still works and production still refuses to start.
+        if value is None or (isinstance(value, str) and not value.strip()):
+            return cls.model_fields["jwt_secret"].default
+        return value
 
 
 @lru_cache

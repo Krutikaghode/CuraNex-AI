@@ -214,6 +214,14 @@ Passwords are hashed with Argon2 and sessions use JWTs that last 60 minutes. The
 roles: clinicians can use every clinical feature, and admins can also manage users. When you
 deactivate a user, their existing sessions stop working straight away.
 
+The demo admin from `.env` is only created when the database has no users yet. If you can't
+sign in, check which accounts exist and set a new password from the command line:
+
+```bash
+python -m app.cli list-users
+python -m app.cli reset-password --email admin@curanex.local
+```
+
 Outside development mode the API refuses to start with the default or a weak
 `CURANEX_JWT_SECRET`, so you can't accidentally ship the demo secret.
 

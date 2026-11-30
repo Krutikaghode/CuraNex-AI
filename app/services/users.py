@@ -60,3 +60,13 @@ def set_active(db: Session, user_id: int, active: bool) -> User | None:
     db.commit()
     db.refresh(user)
     return user
+
+
+def set_password(db: Session, email: str, password: str) -> User | None:
+    user = get_by_email(db, email)
+    if user is None:
+        return None
+    user.password_hash = hash_password(password)
+    db.commit()
+    db.refresh(user)
+    return user

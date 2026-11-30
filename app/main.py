@@ -35,6 +35,11 @@ def bootstrap_admin() -> None:
                 role="admin",
             )
             logger.warning("Created initial admin %s", settings.admin_email)
+        else:
+            logger.warning(
+                "Users already exist, so CURANEX_ADMIN_EMAIL/PASSWORD were not applied. "
+                "Use 'python -m app.cli list-users' and 'reset-password' to recover access."
+            )
 
 
 @asynccontextmanager

@@ -209,13 +209,45 @@ model is down. Each answer has a "How this was answered" section showing the ste
 
 ### Sign-in and roles
 
-Everything except the health check, sign-in and registration needs you to be signed in.
-Passwords are hashed with Argon2 and sessions use JWTs that last 60 minutes. There are two
-roles: clinicians can use every clinical feature, and admins can also manage users. New users can
-create their own account from the sign-in page, and those accounts are always clinicians.
-Admins are only made by another admin or from the command line. If you put CuraNex on the
-internet, set `CURANEX_ALLOW_SIGNUP=false`, because any clinician can see every patient. When you
-deactivate a user, their existing sessions stop working straight away.
+Everything except the health check, sign-in, registration and password reset needs you to
+be signed in. Passwords are hashed with Argon2 and sessions use JWTs that last 60 minutes, or
+7 days with **Remember me**. There are two roles: clinicians can use every clinical feature,
+and admins can also manage users. When you deactivate a user, their existing sessions stop
+working straight away.
+
+**Signing up.** The sign-in page has Login and Sign Up tabs. Sign-up asks for name, email,
+mobile number, a password (twice) and agreement to the terms. It then emails a 6-digit code,
+and the account only works once that code is entered, so nobody can sign up with someone
+else's address. Codes expire after 10 minutes, allow 5 wrong guesses, work once, and can be
+re-sent once a minute. Self-registered accounts are always clinicians; admins are only made
+by another admin or from the command line. If you put CuraNex on the internet, set
+`CURANEX_ALLOW_SIGNUP=false`, because any clinician can see every patient.
+
+**Forgot password** uses the same codes: enter your email, get a code, set a new password.
+The page answers the same way whether or not the email has an account.
+
+**Email delivery.** With no mail server configured, codes are printed in the terminal that
+runs the API (look for `Email to ...`), which is all you need on your own machine. To send
+real emails, set `CURANEX_SMTP_HOST`, `CURANEX_SMTP_PORT`, `CURANEX_SMTP_USERNAME`,
+`CURANEX_SMTP_PASSWORD` and `CURANEX_SMTP_FROM` (for Gmail: `smtp.gmail.com`, port 587 and an
+[app password](https://support.google.com/accounts/answer/185833)).
+
+**Remember me** keeps the session token in a browser cookie (SameSite=Strict, expires with the
+token) so a refresh or new tab stays signed in. Signing out deletes it. The cookie is readable
+by page scripts, which is fine for a demo but would be an HttpOnly cookie set by a real
+backend in production.
+
+**Google and Apple sign-in** buttons are shown but stay disabled until you configure them.
+They need real OAuth credentials, which only you can create:
+
+- Google: a Google Cloud project, an OAuth consent screen and a "Web application" client ID
+  with redirect URI `http://localhost:8501/oauth2callback`. Set `CURANEX_GOOGLE_CLIENT_ID`.
+- Apple: a paid Apple Developer account, a Services ID with "Sign in with Apple", a key and
+  your domain verified with Apple (Apple doesn't allow `localhost`). Set
+  `CURANEX_APPLE_CLIENT_ID`.
+
+Setting the ID turns the button on, but the redirect flow itself is not built yet; it's the
+next step once credentials exist.
 
 The demo admin from `.env` is only created when the database has no users yet. If you can't
 sign in, check which accounts exist and set a new password from the command line:
@@ -229,7 +261,7 @@ Outside development mode the API refuses to start with the default or a weak
 `CURANEX_JWT_SECRET`, so you can't accidentally ship the demo secret.
 
 Because this is a demo, a few things a real product would need are left out: refresh tokens,
-login rate limiting, password reset, per-patient access control and an audit log.
+login rate limiting, per-patient access control and an audit log.
 
 <details>
 <summary>API endpoints</summary>
@@ -238,9 +270,13 @@ All endpoints are also listed with request and response schemas at `/docs`.
 
 | Endpoint | What it does |
 |---|---|
-| `POST /auth/register` | Create a clinician account (when sign-up is on) |
-| `GET /auth/options` | Whether sign-up is on |
-| `POST /auth/token` | Sign in (OAuth2 password flow, `username` is the email) |
+| `GET /auth/options` | What the sign-in page offers (sign-up, email delivery, social buttons) |
+| `POST /auth/register` | Create an unverified clinician account and email a code |
+| `POST /auth/verify-email` | Confirm the code; signs you in |
+| `POST /auth/resend-code` | Send a new verification or reset code |
+| `POST /auth/forgot-password` | Email a password reset code |
+| `POST /auth/reset-password` | Set a new password with the code |
+| `POST /auth/token` | Sign in (OAuth2 password flow, `username` is the email; `?remember=true` for 7 days) |
 | `GET /auth/me` | The signed-in user |
 | `GET` / `POST /auth/users` | List or create users (admin) |
 | `PATCH /auth/users/{id}` | Activate or deactivate a user (admin) |

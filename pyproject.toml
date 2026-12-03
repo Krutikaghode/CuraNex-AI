@@ -11,4 +11,4 @@ ignore = ["B008", "B905"]  # Depends() in defaults is idiomatic; zip strictness 
 
 [tool.ruff.lint.isort]
 known-first-party = ["app"]
-known-local-folder = ["api_client", "ui"]
+known-local-folder = ["api_client", "auth_ui", "ui"]

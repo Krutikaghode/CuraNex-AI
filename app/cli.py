@@ -65,6 +65,8 @@ def _reset_password(args: argparse.Namespace) -> int:
         return 1
     with SessionLocal() as db:
         user = users.set_password(db, args.email, password)
+        if user is not None:
+            users.mark_verified(db, user)
     if user is None:
         print(
             f"No user with email {args.email}. Try: python -m app.cli list-users", file=sys.stderr

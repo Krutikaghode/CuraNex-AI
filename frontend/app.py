@@ -2,7 +2,7 @@
 
 import streamlit as st
 
-from api_client import current_user, sign_out
+from api_client import browser_cookie_sync, current_user, restore_remembered_session, sign_out
 from ui import DISCLAIMER, apply_styles
 
 st.set_page_config(
@@ -12,10 +12,12 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 apply_styles()
+restore_remembered_session()
+browser_cookie_sync()
 
 user = current_user()
 if user is None:
-    st.navigation([st.Page("views/login.py", title="Sign in", icon="🔐")]).run()
+    st.navigation([st.Page("views/login.py", title="Sign in", icon="🔐")], position="hidden").run()
     st.stop()
 
 PAGES = {

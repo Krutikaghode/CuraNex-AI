@@ -29,6 +29,23 @@ class Settings(BaseSettings):
     # Lets anyone create a clinician account from the sign-in page. Turn off for a public
     # deployment: clinicians can see every patient.
     allow_signup: bool = True
+    # "Remember me" sign-ins last this long instead of jwt_expire_minutes.
+    jwt_remember_days: int = 7
+    # One-time email codes (sign-up verification and password reset).
+    email_code_minutes: int = 10
+    email_code_max_attempts: int = 5
+    email_code_resend_seconds: int = 60
+    # Outgoing email. With no SMTP host the code is written to the API log instead, which is
+    # fine on your own machine but means nobody else can verify.
+    smtp_host: str | None = None
+    smtp_port: int = 587
+    smtp_username: str | None = None
+    smtp_password: str | None = None
+    smtp_from: str = "CuraNex AI <no-reply@curanex.local>"
+    smtp_starttls: bool = True
+    # Social sign-in buttons are shown but disabled until these are configured.
+    google_client_id: str | None = None
+    apple_client_id: str | None = None
     # Optional first-run admin, created on startup if no users exist yet.
     admin_email: str | None = None
     admin_password: str | None = None

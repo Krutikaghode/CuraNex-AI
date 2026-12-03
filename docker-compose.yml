@@ -27,6 +27,7 @@ services:
       # to start unless CURANEX_JWT_SECRET is a real secret.
       CURANEX_ENVIRONMENT: ${CURANEX_ENVIRONMENT:-development}
       CURANEX_JWT_SECRET: ${CURANEX_JWT_SECRET:-dev-only-insecure-secret-change-me-before-deploying}
+      CURANEX_ALLOW_SIGNUP: ${CURANEX_ALLOW_SIGNUP:-true}
       CURANEX_ADMIN_EMAIL: ${CURANEX_ADMIN_EMAIL:-admin@curanex.local}
       CURANEX_ADMIN_PASSWORD: ${CURANEX_ADMIN_PASSWORD:-Curanex-demo-123}
     volumes:

@@ -211,7 +211,10 @@ model is down. Each answer has a "How this was answered" section showing the ste
 
 Everything except the health check and the login endpoint needs you to be signed in.
 Passwords are hashed with Argon2 and sessions use JWTs that last 60 minutes. There are two
-roles: clinicians can use every clinical feature, and admins can also manage users. When you
+roles: clinicians can use every clinical feature, and admins can also manage users. New users can
+create their own account from the sign-in page, and those accounts are always clinicians.
+Admins are only made by another admin or from the command line. If you put CuraNex on the
+internet, set `CURANEX_ALLOW_SIGNUP=false`, because any clinician can see every patient. When you
 deactivate a user, their existing sessions stop working straight away.
 
 The demo admin from `.env` is only created when the database has no users yet. If you can't
@@ -235,6 +238,8 @@ All endpoints are also listed with request and response schemas at `/docs`.
 
 | Endpoint | What it does |
 |---|---|
+| `POST /auth/register` | Create a clinician account (when sign-up is on) |
+| `GET /auth/options` | Whether sign-up is on |
 | `POST /auth/token` | Sign in (OAuth2 password flow, `username` is the email) |
 | `GET /auth/me` | The signed-in user |
 | `GET` / `POST /auth/users` | List or create users (admin) |

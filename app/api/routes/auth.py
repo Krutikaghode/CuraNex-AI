@@ -5,10 +5,18 @@ from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, require_admin
+from app.core.config import get_settings
 from app.core.security import create_access_token
 from app.db.models import User
 from app.db.session import get_db
-from app.schemas.auth import Token, UserCreate, UserOut, UserStatusUpdate
+from app.schemas.auth import (
+    AuthOptions,
+    RegisterRequest,
+    Token,
+    UserCreate,
+    UserOut,
+    UserStatusUpdate,
+)
 from app.services import users as service
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -26,6 +34,23 @@ def login(form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get
         )
     token, expires_in = create_access_token(user.id, user.role)
     return {"access_token": token, "token_type": "bearer", "expires_in": expires_in}
+
+
+@router.get("/options", response_model=AuthOptions)
+def options() -> dict:
+    """Public: tells the sign-in page whether to offer registration."""
+    return {"signup_enabled": get_settings().allow_signup}
+
+
+@router.post("/register", response_model=UserOut, status_code=status.HTTP_201_CREATED)
+def register(payload: RegisterRequest, db: Session = Depends(get_db)) -> User:
+    """Public self-registration. Always creates a clinician; admins are made by an admin."""
+    if not get_settings().allow_signup:
+        raise HTTPException(status_code=403, detail="Registration is turned off. Ask an admin.")
+    try:
+        return service.create_user(db, **payload.model_dump(), role="clinician")
+    except service.DuplicateUserError as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
 
 
 @router.get("/me", response_model=UserOut)

@@ -26,6 +26,9 @@ class Settings(BaseSettings):
     # Auth. The default secret only works in development; production refuses to start with it.
     jwt_secret: str = "dev-only-insecure-secret-change-me-before-deploying"
     jwt_expire_minutes: int = 60
+    # Lets anyone create a clinician account from the sign-in page. Turn off for a public
+    # deployment: clinicians can see every patient.
+    allow_signup: bool = True
     # Optional first-run admin, created on startup if no users exist yet.
     admin_email: str | None = None
     admin_password: str | None = None

@@ -22,13 +22,14 @@ class UserOut(BaseModel):
     last_login_at: datetime | None
 
 
-class UserCreate(BaseModel):
+class RegisterRequest(BaseModel):
+    """Self-registration. There is deliberately no role field: new accounts are clinicians."""
+
     model_config = ConfigDict(extra="forbid")
 
     email: str = Field(max_length=254, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
     full_name: str = Field(min_length=2, max_length=120)
     password: str = Field(min_length=10, max_length=128)
-    role: Literal["clinician", "admin"] = "clinician"
 
     @field_validator("password")
     @classmethod
@@ -36,6 +37,14 @@ class UserCreate(BaseModel):
         if value.isdigit() or value.isalpha() or len(set(value)) < 5:
             raise ValueError("Use a mix of letters, digits or symbols.")
         return value
+
+
+class UserCreate(RegisterRequest):
+    role: Literal["clinician", "admin"] = "clinician"
+
+
+class AuthOptions(BaseModel):
+    signup_enabled: bool
 
 
 class UserStatusUpdate(BaseModel):

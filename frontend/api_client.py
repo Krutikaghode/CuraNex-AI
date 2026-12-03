@@ -69,6 +69,21 @@ def sign_in(email: str, password: str) -> str | None:
     return None
 
 
+def signup_enabled() -> bool:
+    data, error = api_request("GET", "/auth/options")
+    return error is None and bool(data) and bool(data.get("signup_enabled"))
+
+
+def register(email: str, full_name: str, password: str) -> str | None:
+    """Returns an error message, or None on success."""
+    _, error = api_request(
+        "POST",
+        "/auth/register",
+        json={"email": email, "full_name": full_name, "password": password},
+    )
+    return error
+
+
 def current_user() -> dict | None:
     return st.session_state.get(USER_KEY)
 

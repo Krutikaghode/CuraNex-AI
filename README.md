@@ -209,7 +209,7 @@ model is down. Each answer has a "How this was answered" section showing the ste
 
 ### Sign-in and roles
 
-Everything except the health check and the login endpoint needs you to be signed in.
+Everything except the health check, sign-in and registration needs you to be signed in.
 Passwords are hashed with Argon2 and sessions use JWTs that last 60 minutes. There are two
 roles: clinicians can use every clinical feature, and admins can also manage users. New users can
 create their own account from the sign-in page, and those accounts are always clinicians.

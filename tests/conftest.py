@@ -18,6 +18,8 @@ def anon_client(tmp_path, monkeypatch):
     """A client with an isolated database and no credentials."""
     monkeypatch.setattr(get_settings(), "data_dir", str(tmp_path / "data"))
     monkeypatch.setattr(get_settings(), "llm_provider", "fake")
+    # Don't let a developer's .env bootstrap an admin into their real database.
+    monkeypatch.setattr(get_settings(), "admin_email", None)
     engine = build_engine(f"sqlite:///{tmp_path / 'test.db'}")
     Base.metadata.create_all(engine)
     TestingSession = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)

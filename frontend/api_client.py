@@ -1,7 +1,8 @@
 """Thin HTTP client the Streamlit pages use to talk to the FastAPI backend.
 
-The access token lives in this browser session's st.session_state only; it is never
-written to disk or cookies.
+The access token lives in this browser session's st.session_state. With "Remember me" it is
+also kept in a browser cookie (SameSite=Strict, expires with the token) so a page refresh
+or a new tab stays signed in; signing out deletes the cookie.
 """
 
 import os
@@ -12,6 +13,11 @@ import streamlit as st
 API_BASE_URL = os.getenv("CURANEX_API_URL", "http://127.0.0.1:8000")
 TOKEN_KEY = "access_token"
 USER_KEY = "current_user"
+COOKIE_NAME = "curanex_token"
+# Cookie work is queued in session state and done by app.py on the next render (see
+# browser_cookie_sync), because a st.rerun() right after sign-in would drop the script.
+SET_COOKIE_KEY = "cookie_to_set"
+CLEAR_COOKIE_KEY = "cookie_to_clear"
 
 
 def _headers() -> dict[str, str]:
@@ -22,6 +28,8 @@ def _headers() -> dict[str, str]:
 def sign_out() -> None:
     st.session_state.pop(TOKEN_KEY, None)
     st.session_state.pop(USER_KEY, None)
+    st.session_state.pop(SET_COOKIE_KEY, None)
+    st.session_state[CLEAR_COOKIE_KEY] = True
 
 
 def api_request(method: str, path: str, timeout: float = 10, **kwargs):
@@ -53,33 +61,107 @@ def api_request(method: str, path: str, timeout: float = 10, **kwargs):
     return data, None
 
 
-def sign_in(email: str, password: str) -> str | None:
-    """Returns an error message, or None on success."""
-    token, error = api_request(
-        "POST", "/auth/token", data={"username": email, "password": password}
-    )
-    if error:
-        return error
+def _start_session(token: dict, remember: bool) -> str | None:
     st.session_state[TOKEN_KEY] = token["access_token"]
     user, error = api_request("GET", "/auth/me")
     if error:
         sign_out()
         return error
     st.session_state[USER_KEY] = user
+    st.session_state.pop(CLEAR_COOKIE_KEY, None)
+    if remember:
+        st.session_state[SET_COOKIE_KEY] = (token["access_token"], token["expires_in"])
     return None
 
 
-def signup_enabled() -> bool:
-    data, error = api_request("GET", "/auth/options")
-    return error is None and bool(data) and bool(data.get("signup_enabled"))
-
-
-def register(email: str, full_name: str, password: str) -> str | None:
+def sign_in(email: str, password: str, remember: bool = False) -> str | None:
     """Returns an error message, or None on success."""
+    token, error = api_request(
+        "POST",
+        "/auth/token",
+        params={"remember": "true"} if remember else None,
+        data={"username": email, "password": password},
+    )
+    if error:
+        return error
+    return _start_session(token, remember)
+
+
+def restore_remembered_session() -> None:
+    """Sign in from the "Remember me" cookie, once per browser session."""
+    if st.session_state.get(TOKEN_KEY) or st.session_state.get("cookie_checked"):
+        return
+    st.session_state["cookie_checked"] = True
+    token = st.context.cookies.get(COOKIE_NAME)
+    if not token:
+        return
+    st.session_state[TOKEN_KEY] = token
+    user, error = api_request("GET", "/auth/me")
+    if error:
+        sign_out()
+        return
+    st.session_state[USER_KEY] = user
+
+
+def browser_cookie_sync() -> None:
+    """Write or delete the remember-me cookie in the browser (same-origin component)."""
+    import streamlit.components.v1 as components
+
+    if st.session_state.pop(CLEAR_COOKIE_KEY, False):
+        cookie = f"{COOKIE_NAME}=; Max-Age=0; Path=/; SameSite=Strict"
+    elif value := st.session_state.pop(SET_COOKIE_KEY, None):
+        token, max_age = value
+        cookie = f"{COOKIE_NAME}={token}; Max-Age={int(max_age)}; Path=/; SameSite=Strict"
+    else:
+        return
+    components.html(
+        f"<script>try {{ window.parent.document.cookie = {cookie!r}; }} catch (e) {{}}</script>",
+        height=0,
+    )
+
+
+def auth_options() -> dict:
+    data, error = api_request("GET", "/auth/options")
+    if error or not data:
+        return {
+            "signup_enabled": False,
+            "email_delivery": "log",
+            "google_enabled": False,
+            "apple_enabled": False,
+        }
+    return data
+
+
+def register(payload: dict) -> str | None:
+    """Returns an error message, or None on success (a code has been emailed)."""
+    _, error = api_request("POST", "/auth/register", json=payload)
+    return error
+
+
+def verify_email(email: str, code: str, remember: bool = False) -> str | None:
+    token, error = api_request(
+        "POST", "/auth/verify-email", json={"email": email, "code": code, "remember": remember}
+    )
+    if error:
+        return error
+    return _start_session(token, remember)
+
+
+def resend_code(email: str, purpose: str) -> str | None:
+    _, error = api_request("POST", "/auth/resend-code", json={"email": email, "purpose": purpose})
+    return error
+
+
+def forgot_password(email: str) -> str | None:
+    _, error = api_request("POST", "/auth/forgot-password", json={"email": email})
+    return error
+
+
+def reset_password(email: str, code: str, new_password: str) -> str | None:
     _, error = api_request(
         "POST",
-        "/auth/register",
-        json={"email": email, "full_name": full_name, "password": password},
+        "/auth/reset-password",
+        json={"email": email, "code": code, "new_password": new_password},
     )
     return error
 

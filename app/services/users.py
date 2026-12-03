@@ -16,12 +16,23 @@ def get_by_email(db: Session, email: str) -> User | None:
     return db.scalar(select(User).where(User.email == email.strip().lower()))
 
 
-def create_user(db: Session, *, email: str, full_name: str, password: str, role: str) -> User:
+def create_user(
+    db: Session,
+    *,
+    email: str,
+    full_name: str,
+    password: str,
+    role: str,
+    mobile: str | None = None,
+    email_verified: bool = True,
+) -> User:
     user = User(
         email=email.strip().lower(),
         full_name=full_name.strip(),
         password_hash=hash_password(password),
         role=role,
+        mobile=mobile.strip() if mobile else None,
+        email_verified=email_verified,
     )
     db.add(user)
     try:
@@ -34,14 +45,23 @@ def create_user(db: Session, *, email: str, full_name: str, password: str, role:
 
 
 def authenticate(db: Session, email: str, password: str) -> User | None:
+    """Check the password. Does not check email verification; the caller decides."""
     user = get_by_email(db, email)
     if not verify_password(password, user.password_hash if user else None):
         return None
     if not user.is_active:
         return None
+    return user
+
+
+def record_login(db: Session, user: User) -> None:
     user.last_login_at = datetime.now(UTC)
     db.commit()
-    return user
+
+
+def mark_verified(db: Session, user: User) -> None:
+    user.email_verified = True
+    db.commit()
 
 
 def list_users(db: Session) -> list[User]:

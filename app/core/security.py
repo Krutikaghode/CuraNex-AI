@@ -30,9 +30,11 @@ def verify_password(password: str, password_hash: str | None) -> bool:
     return _hasher.verify(password, password_hash)
 
 
-def create_access_token(user_id: int, role: str) -> tuple[str, int]:
+def create_access_token(user_id: int, role: str, remember: bool = False) -> tuple[str, int]:
     settings = get_settings()
-    expires_in = settings.jwt_expire_minutes * 60
+    expires_in = (
+        settings.jwt_remember_days * 86400 if remember else settings.jwt_expire_minutes * 60
+    )
     now = datetime.now(UTC)
     payload = {
         "sub": str(user_id),

@@ -37,64 +37,71 @@ def test_options_describe_the_sign_in_page(anon_client):
     }
 
 
-def test_register_verify_then_sign_in(anon_client, outbox):
+def test_register_signs_in_straight_away(anon_client, outbox):
     response = anon_client.post("/auth/register", json=NEW)
     assert response.status_code == 201
-    assert response.json() == {"email": "new@example.com", "verification_required": True}
-    assert len(outbox) == 1 and outbox[0]["to"] == "new@example.com"
-
-    # Right password, but the email isn't confirmed yet.
-    blocked = anon_client.post(
-        "/auth/token", data={"username": "new@example.com", "password": "Fresh-pass-123"}
-    )
-    assert blocked.status_code == 403
-
-    verified = anon_client.post(
-        "/auth/verify-email", json={"email": "new@example.com", "code": code_in(outbox[0])}
-    )
-    assert verified.status_code == 200
-    headers = {"Authorization": f"Bearer {verified.json()['access_token']}"}
+    assert outbox == []  # no verification email any more
+    headers = {"Authorization": f"Bearer {response.json()['access_token']}"}
     me = anon_client.get("/auth/me", headers=headers).json()
-    assert me["role"] == "clinician" and me["email_verified"] and me["mobile"] == "+91 98765 43210"
+    assert me["role"] == "clinician" and me["email"] == "new@example.com"
+    assert me["mobile"] == "+91 98765 43210"
     assert anon_client.get("/auth/users", headers=headers).status_code == 403
 
     headers = login(anon_client, "new@example.com", "Fresh-pass-123")
     assert anon_client.get("/patients", headers=headers).status_code == 200
 
 
-def test_wrong_codes_are_limited_and_codes_are_single_use(anon_client, outbox):
-    anon_client.post("/auth/register", json=NEW)
+def test_register_with_remember_me(anon_client):
+    response = anon_client.post("/auth/register?remember=true", json=NEW)
+    assert response.json()["expires_in"] == 7 * 86400
+
+
+def test_verify_email_endpoint_is_gone(anon_client):
+    body = {"email": NEW["email"], "code": "123456"}
+    assert anon_client.post("/auth/verify-email", json=body).status_code == 404
+
+
+def test_wrong_reset_codes_are_limited_and_codes_are_single_use(anon_client, outbox):
+    anon_client.post("/auth/forgot-password", json={"email": "doc@example.com"})
     good = code_in(outbox[0])
     bad = "000000" if good != "000000" else "111111"
+    body = {"email": "doc@example.com", "new_password": "Brand-new-456"}
     for left in (4, 3, 2, 1):
-        response = anon_client.post("/auth/verify-email", json={"email": NEW["email"], "code": bad})
+        response = anon_client.post("/auth/reset-password", json={**body, "code": bad})
         assert response.status_code == 400 and f"{left} attempt" in response.json()["detail"]
-    anon_client.post("/auth/verify-email", json={"email": NEW["email"], "code": bad})
-    locked = anon_client.post("/auth/verify-email", json={"email": NEW["email"], "code": good})
+    anon_client.post("/auth/reset-password", json={**body, "code": bad})
+    locked = anon_client.post("/auth/reset-password", json={**body, "code": good})
     assert locked.status_code == 400 and "Too many" in locked.json()["detail"]
 
     # A fresh code works once and replaces the old one.
-    assert anon_client.post("/auth/resend-code", json={"email": NEW["email"]}).status_code == 200
+    resend = {"email": "doc@example.com", "purpose": "reset"}
+    assert anon_client.post("/auth/resend-code", json=resend).status_code == 200
     fresh = code_in(outbox[-1])
-    ok = anon_client.post("/auth/verify-email", json={"email": NEW["email"], "code": fresh})
+    ok = anon_client.post("/auth/reset-password", json={**body, "code": fresh})
     assert ok.status_code == 200
-    again = anon_client.post("/auth/verify-email", json={"email": NEW["email"], "code": fresh})
+    again = anon_client.post("/auth/reset-password", json={**body, "code": fresh})
     assert again.status_code == 400
 
 
 def test_expired_code_is_rejected(anon_client, outbox, monkeypatch):
     monkeypatch.setattr(get_settings(), "email_code_minutes", -1)
-    anon_client.post("/auth/register", json=NEW)
+    anon_client.post("/auth/forgot-password", json={"email": "doc@example.com"})
     response = anon_client.post(
-        "/auth/verify-email", json={"email": NEW["email"], "code": code_in(outbox[0])}
+        "/auth/reset-password",
+        json={
+            "email": "doc@example.com",
+            "code": code_in(outbox[0]),
+            "new_password": "Brand-new-456",
+        },
     )
     assert response.status_code == 400 and "expired" in response.json()["detail"]
 
 
 def test_resend_has_a_cool_down(anon_client, outbox, monkeypatch):
-    anon_client.post("/auth/register", json=NEW)
+    anon_client.post("/auth/forgot-password", json={"email": "doc@example.com"})
     monkeypatch.setattr(get_settings(), "email_code_resend_seconds", 60)
-    assert anon_client.post("/auth/resend-code", json={"email": NEW["email"]}).status_code == 429
+    resend = {"email": "doc@example.com", "purpose": "reset"}
+    assert anon_client.post("/auth/resend-code", json=resend).status_code == 429
 
 
 @pytest.mark.parametrize(
@@ -155,23 +162,21 @@ def test_forgot_and_reset_password(anon_client, outbox):
     assert old.status_code == 401
 
 
-def test_mail_failure_does_not_break_registration(anon_client, monkeypatch):
+def test_mail_failure_does_not_break_forgot_password(anon_client, monkeypatch):
     def broken(*_args):
         raise OSError("SMTP down")
 
     monkeypatch.setattr(email_codes, "send_email", broken)
-    assert anon_client.post("/auth/register", json=NEW).status_code == 201
+    response = anon_client.post("/auth/forgot-password", json={"email": "doc@example.com"})
+    assert response.status_code == 200
 
 
 @pytest.mark.parametrize("mobile", [None, "", "   "])
-def test_mobile_is_optional(anon_client, outbox, mobile):
+def test_mobile_is_optional(anon_client, mobile):
     body = {k: v for k, v in NEW.items() if k != "mobile"}
     if mobile is not None:
         body["mobile"] = mobile
-    assert anon_client.post("/auth/register", json=body).status_code == 201
-    code = code_in(outbox[-1])
-    token = anon_client.post(
-        "/auth/verify-email", json={"email": NEW["email"], "code": code}
-    ).json()["access_token"]
-    me = anon_client.get("/auth/me", headers={"Authorization": f"Bearer {token}"}).json()
-    assert me["mobile"] is None
+    response = anon_client.post("/auth/register", json=body)
+    assert response.status_code == 201
+    headers = {"Authorization": f"Bearer {response.json()['access_token']}"}
+    assert anon_client.get("/auth/me", headers=headers).json()["mobile"] is None

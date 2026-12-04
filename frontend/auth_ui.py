@@ -211,7 +211,10 @@ header[data-testid="stHeader"], [data-testid="stSidebar"],
   background-color: white !important; }}
 .st-key-auth_card [data-testid="stTextInput"] div:has(> input):focus-within {{
   border-color: {INDIGO} !important; }}
-.st-key-auth_card input {{ background-color: white !important; }}
+.st-key-auth_card input {{ background-color: white !important; color: {INK} !important;
+  -webkit-text-fill-color: {INK} !important; caret-color: {INK}; }}
+.st-key-auth_card input::placeholder {{ color: #8C8AA8 !important;
+  -webkit-text-fill-color: #8C8AA8 !important; opacity: 1; }}
 {icons}
 
 /* Primary buttons */

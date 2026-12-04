@@ -216,14 +216,15 @@ and admins can also manage users. When you deactivate a user, their existing ses
 working straight away.
 
 **Signing up.** The sign-in page has Login and Sign Up tabs. Sign-up asks for name, email,
-an optional mobile number and a password (twice). It then emails a 6-digit code,
-and the account only works once that code is entered, so nobody can sign up with someone
-else's address. Codes expire after 10 minutes, allow 5 wrong guesses, work once, and can be
-re-sent once a minute. Self-registered accounts are always clinicians; admins are only made
+an optional mobile number and a password (twice), then signs you straight in. There is no
+email check at sign-up, so anyone can register with any address; that is fine for a local
+demo but not for a public server. Self-registered accounts are always clinicians; admins are only made
 by another admin or from the command line. If you put CuraNex on the internet, set
 `CURANEX_ALLOW_SIGNUP=false`, because any clinician can see every patient.
 
-**Forgot password** uses the same codes: enter your email, get a code, set a new password.
+**Forgot password** emails a 6-digit code: enter your email, get a code, set a new password.
+Codes expire after 10 minutes, allow 5 wrong guesses, work once, and can be re-sent once a
+minute.
 The page answers the same way whether or not the email has an account.
 
 **Email delivery.** With no mail server configured, codes are printed in the terminal that
@@ -259,9 +260,8 @@ All endpoints are also listed with request and response schemas at `/docs`.
 | Endpoint | What it does |
 |---|---|
 | `GET /auth/options` | What the sign-in page offers (sign-up, email delivery) |
-| `POST /auth/register` | Create an unverified clinician account and email a code |
-| `POST /auth/verify-email` | Confirm the code; signs you in |
-| `POST /auth/resend-code` | Send a new verification or reset code |
+| `POST /auth/register` | Create a clinician account and sign in |
+| `POST /auth/resend-code` | Send a new password reset code |
 | `POST /auth/forgot-password` | Email a password reset code |
 | `POST /auth/reset-password` | Set a new password with the code |
 | `POST /auth/token` | Sign in (OAuth2 password flow, `username` is the email; `?remember=true` for 7 days) |

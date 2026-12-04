@@ -130,15 +130,13 @@ def auth_options() -> dict:
     return data
 
 
-def register(payload: dict) -> str | None:
-    """Returns an error message, or None on success (a code has been emailed)."""
-    _, error = api_request("POST", "/auth/register", json=payload)
-    return error
-
-
-def verify_email(email: str, code: str, remember: bool = False) -> str | None:
+def register(payload: dict, remember: bool = False) -> str | None:
+    """Create the account and sign in. Returns an error message, or None on success."""
     token, error = api_request(
-        "POST", "/auth/verify-email", json={"email": email, "code": code, "remember": remember}
+        "POST",
+        "/auth/register",
+        params={"remember": "true"} if remember else None,
+        json=payload,
     )
     if error:
         return error

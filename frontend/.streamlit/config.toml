@@ -3,3 +3,8 @@ maxUploadSize = 10
 
 [browser]
 gatherUsageStats = false
+
+[theme]
+# The app is designed for a light background. Without this, a Mac in dark mode gets
+# Streamlit's dark theme text colours (light grey) on our white cards and inputs.
+base = "light"

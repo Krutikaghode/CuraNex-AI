@@ -57,11 +57,6 @@ class RegisterRequest(_NewAccount):
         return None if isinstance(value, str) and not value.strip() else value
 
 
-class RegisterResult(BaseModel):
-    email: str
-    verification_required: bool
-
-
 class UserCreate(_NewAccount):
     role: Literal["clinician", "admin"] = "clinician"
 
@@ -73,12 +68,7 @@ class EmailOnly(BaseModel):
 
 
 class ResendCode(EmailOnly):
-    purpose: Literal["verify", "reset"] = "verify"
-
-
-class VerifyEmail(EmailOnly):
-    code: str = Field(pattern=r"^\s*\d{6}\s*$")
-    remember: bool = False
+    purpose: Literal["reset"] = "reset"
 
 
 class ResetPassword(EmailOnly):

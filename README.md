@@ -20,6 +20,9 @@ language model.
   Every prediction is saved, so you can watch how a patient's risk changes.
 - **Read medical reports.** Upload a PDF or an image. CuraNex pulls the text out, and falls
   back to OCR when the file is a scan.
+- **Analyse reports right after upload.** Key lab values (glucose, HbA1c, lipids, kidney
+  markers, BMI, blood pressure) are flagged normal, borderline or abnormal, with a short
+  summary of what looks good and what needs attention, plus an optional AI-written summary.
 - **Answer questions about reports.** Ask something like "What was her last HbA1c?" and get
   an answer that cites the exact report excerpts it used.
 - **Watch vitals.** Record glucose, blood pressure, heart rate, SpO2, temperature and weight.
@@ -152,6 +155,14 @@ python -m app.ml.train_diabetes
 You can upload PDF, PNG or JPEG files up to 10 MB. The app checks the file's actual contents
 rather than trusting its extension, and stores it under a random name. PDF pages that have
 real text are read directly with PyMuPDF. Scanned pages and images go through Tesseract OCR.
+
+After upload, `app/reports/analysis.py` reads about 17 common diabetes and metabolic values
+out of the text and judges them against fixed adult screening cut-offs (ADA for glucose and
+HbA1c, NCEP for lipids, KDIGO for kidney markers, ACC/AHA for blood pressure, WHO for BMI),
+not the lab's own flags. `GET /reports/{id}/analysis` returns the flags and a rule-based
+summary. With `?narrative=true`, Ollama also writes a plain-language summary from the
+extracted values only (never the raw report text); if Ollama is not running, the page shows
+the rule-based summary and says why.
 
 ### The report assistant (RAG)
 

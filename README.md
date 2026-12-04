@@ -216,7 +216,7 @@ and admins can also manage users. When you deactivate a user, their existing ses
 working straight away.
 
 **Signing up.** The sign-in page has Login and Sign Up tabs. Sign-up asks for name, email,
-mobile number, a password (twice) and agreement to the terms. It then emails a 6-digit code,
+an optional mobile number and a password (twice). It then emails a 6-digit code,
 and the account only works once that code is entered, so nobody can sign up with someone
 else's address. Codes expire after 10 minutes, allow 5 wrong guesses, work once, and can be
 re-sent once a minute. Self-registered accounts are always clinicians; admins are only made
@@ -236,18 +236,6 @@ real emails, set `CURANEX_SMTP_HOST`, `CURANEX_SMTP_PORT`, `CURANEX_SMTP_USERNAM
 token) so a refresh or new tab stays signed in. Signing out deletes it. The cookie is readable
 by page scripts, which is fine for a demo but would be an HttpOnly cookie set by a real
 backend in production.
-
-**Google and Apple sign-in** buttons are shown but stay disabled until you configure them.
-They need real OAuth credentials, which only you can create:
-
-- Google: a Google Cloud project, an OAuth consent screen and a "Web application" client ID
-  with redirect URI `http://localhost:8501/oauth2callback`. Set `CURANEX_GOOGLE_CLIENT_ID`.
-- Apple: a paid Apple Developer account, a Services ID with "Sign in with Apple", a key and
-  your domain verified with Apple (Apple doesn't allow `localhost`). Set
-  `CURANEX_APPLE_CLIENT_ID`.
-
-Setting the ID turns the button on, but the redirect flow itself is not built yet; it's the
-next step once credentials exist.
 
 The demo admin from `.env` is only created when the database has no users yet. If you can't
 sign in, check which accounts exist and set a new password from the command line:
@@ -270,7 +258,7 @@ All endpoints are also listed with request and response schemas at `/docs`.
 
 | Endpoint | What it does |
 |---|---|
-| `GET /auth/options` | What the sign-in page offers (sign-up, email delivery, social buttons) |
+| `GET /auth/options` | What the sign-in page offers (sign-up, email delivery) |
 | `POST /auth/register` | Create an unverified clinician account and email a code |
 | `POST /auth/verify-email` | Confirm the code; signs you in |
 | `POST /auth/resend-code` | Send a new verification or reset code |

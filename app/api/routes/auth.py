@@ -83,8 +83,6 @@ def options() -> dict:
     return {
         "signup_enabled": settings.allow_signup,
         "email_delivery": "smtp" if settings.smtp_host else "log",
-        "google_enabled": bool(settings.google_client_id),
-        "apple_enabled": bool(settings.apple_client_id),
     }
 
 

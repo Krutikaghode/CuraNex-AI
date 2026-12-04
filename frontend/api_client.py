@@ -126,8 +126,6 @@ def auth_options() -> dict:
         return {
             "signup_enabled": False,
             "email_delivery": "log",
-            "google_enabled": False,
-            "apple_enabled": False,
         }
     return data
 

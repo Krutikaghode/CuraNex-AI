@@ -53,23 +53,6 @@ def tabs(active: str) -> None:
         go("signup")
 
 
-def social_buttons(options: dict) -> None:
-    st.markdown('<div class="cnx-or">or</div>', unsafe_allow_html=True)
-    for key, name in (("google", "Google"), ("apple", "Apple")):
-        enabled = options[f"{key}_enabled"]
-        clicked = st.button(
-            f"Continue with {name}",
-            key=key,
-            use_container_width=True,
-            disabled=not enabled,
-            help=None
-            if enabled
-            else f"{name} sign-in isn't set up yet. See “Social sign-in” in the README.",
-        )
-        if clicked:
-            st.info(f"{name} sign-in needs the OAuth redirect flow described in the README.")
-
-
 def login_view(options: dict) -> None:
     st.markdown(
         '<div class="cnx-card-title">Welcome Back!</div>'
@@ -115,7 +98,6 @@ def login_view(options: dict) -> None:
             else:
                 st.rerun()
 
-    social_buttons(options)
     if options["signup_enabled"]:
         text, link = st.columns([1.35, 1], vertical_alignment="center")
         text.markdown(
@@ -146,7 +128,7 @@ def signup_view(options: dict) -> None:
         )
         mobile = st.text_input(
             "Mobile Number",
-            placeholder="Mobile Number (e.g. +91 98765 43210)",
+            placeholder="Mobile Number (optional)",
             label_visibility="collapsed",
             autocomplete="tel",
         )
@@ -164,33 +146,21 @@ def signup_view(options: dict) -> None:
             label_visibility="collapsed",
             autocomplete="new-password",
         )
-        accept = st.checkbox("I accept the Terms of Service and Privacy Policy")
         submitted = st.form_submit_button(
             "Create Account  →", type="primary", use_container_width=True
         )
-    with st.expander("Read the Terms and Privacy Policy"):
-        st.markdown(
-            "- CuraNex AI is an educational prototype, **not** a medical device or diagnosis.\n"
-            "- Only enter synthetic or de-identified data. Never enter real patient records.\n"
-            "- Your account details (name, email, mobile) are stored in this installation's "
-            "database and used only to sign you in and send verification codes.\n"
-            "- An administrator can deactivate accounts at any time."
-        )
-
     if submitted:
         problems = []
         if len(full_name.strip()) < 2:
             problems.append("Enter your full name.")
         if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email.strip()):
             problems.append("Enter a valid email address.")
-        if not MOBILE_PATTERN.match(mobile.strip()):
+        if mobile.strip() and not MOBILE_PATTERN.match(mobile.strip()):
             problems.append("Enter a valid mobile number (digits, spaces, + and - only).")
         if len(password) < 10:
             problems.append("Use at least 10 characters for the password.")
         elif password != confirm:
             problems.append("The passwords don't match.")
-        if not accept:
-            problems.append("Please accept the Terms and Privacy Policy.")
         if problems:
             st.error("\n\n".join(problems))
             return
@@ -198,9 +168,8 @@ def signup_view(options: dict) -> None:
             {
                 "email": email.strip(),
                 "full_name": full_name.strip(),
-                "mobile": mobile.strip(),
+                "mobile": mobile.strip() or None,
                 "password": password,
-                "accept_terms": accept,
             }
         )
         if error:

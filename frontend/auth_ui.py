@@ -29,21 +29,6 @@ ICONS = {
     "key": '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" '
     'stroke="#6B6A8A" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/>'
     '<path d="m11 12 9-9m-4 4 3 3"/></svg>',
-    "google": '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" '
-    'viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 '
-    "36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 "
-    '12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" '
-    'd="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 '
-    '16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 '
-    '35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path '
-    'fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 '
-    '44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>',
-    "apple": '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 '
-    '24"><path fill="#111" d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-'
-    "3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.8 1.2 1.8 2.6 3.1 2.5 "
-    "1.2 0 1.7-.8 3.2-.8s1.9.8 3.2.8c1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8 0 0-2.6-1-2.6-"
-    '4.2zM13.9 5c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.6 2.8-1.4z"/>'
-    "</svg>",
 }
 
 LOGO = """
@@ -150,13 +135,6 @@ def _input_icon(label: str, icon: str) -> str:
     )
 
 
-def _button_icon(key: str, icon: str) -> str:
-    return (
-        f'.st-key-{key} button {{ background-image: url("{_svg_url(ICONS[icon])}"); '
-        "background-repeat: no-repeat; background-position: calc(50% - 92px) center; }"
-    )
-
-
 INPUT_ICONS = [
     ("Email Address", "mail"),
     ("Password", "lock"),
@@ -257,15 +235,6 @@ header[data-testid="stHeader"], [data-testid="stSidebar"],
 .st-key-auth_card .st-key-link_signup button, .st-key-auth_card .st-key-link_login button {{
   padding-top: 9px !important; }}
 
-/* Social buttons */
-.st-key-auth_card .st-key-google button, .st-key-auth_card .st-key-apple button {{
-  background-color: white !important; color: {INK} !important; height: 52px;
-  border: 1.5px solid #E3E0F7 !important; border-radius: 14px !important; font-weight: 500;
-}}
-{_button_icon("google", "google")}
-{_button_icon("apple", "apple")}
-.cnx-or {{ display: flex; align-items: center; gap: 14px; color: {MUTED}; margin: 4px 0 8px; }}
-.cnx-or:before, .cnx-or:after {{ content: ""; flex: 1; height: 1px; background: #E3E0F7; }}
 .cnx-switch {{ text-align: right; color: #3D3B66; }}
 .st-key-auth_card [data-testid="stForm"] {{ border: none; padding: 0; }}
 .st-key-auth_card [data-testid="stCheckbox"] label p {{ font-size: 15px; color: #2F2C5C; }}

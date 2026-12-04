@@ -1,4 +1,4 @@
-"""Sign-in, self-registration with email verification, password reset and user management."""
+"""Sign-in, self-registration, password reset and user management."""
 
 import logging
 
@@ -16,14 +16,12 @@ from app.schemas.auth import (
     EmailOnly,
     Message,
     RegisterRequest,
-    RegisterResult,
     ResendCode,
     ResetPassword,
     Token,
     UserCreate,
     UserOut,
     UserStatusUpdate,
-    VerifyEmail,
 )
 from app.services import email_codes
 from app.services import users as service
@@ -67,12 +65,6 @@ def login(
             detail="Incorrect email or password.",
             headers={"WWW-Authenticate": "Bearer"},
         )
-    if not user.email_verified:
-        # The password was right, so it's safe to say why sign-in is blocked.
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Please verify your email first. Enter the code we sent you.",
-        )
     return _token_for(db, user, remember)
 
 
@@ -86,9 +78,13 @@ def options() -> dict:
     }
 
 
-@router.post("/register", response_model=RegisterResult, status_code=status.HTTP_201_CREATED)
-def register(payload: RegisterRequest, db: Session = Depends(get_db)) -> dict:
-    """Public self-registration. Creates an unverified clinician and emails a 6-digit code."""
+@router.post("/register", response_model=Token, status_code=status.HTTP_201_CREATED)
+def register(
+    payload: RegisterRequest,
+    remember: bool = Query(False, description="Keep the session for days instead of an hour"),
+    db: Session = Depends(get_db),
+) -> dict:
+    """Public self-registration. Creates a clinician and signs them in straight away."""
     if not get_settings().allow_signup:
         raise HTTPException(status_code=403, detail="Registration is turned off. Ask an admin.")
     try:
@@ -99,37 +95,16 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)) -> dict:
             password=payload.password,
             mobile=payload.mobile,
             role="clinician",
-            email_verified=False,
         )
     except service.DuplicateUserError as error:
         raise HTTPException(status_code=409, detail=str(error)) from error
-    _send_quietly(db, user, "verify")
-    return {"email": user.email, "verification_required": True}
-
-
-@router.post("/verify-email", response_model=Token)
-def verify_email(payload: VerifyEmail, db: Session = Depends(get_db)) -> dict:
-    """Confirm the sign-up code. Success signs the user in."""
-    user = service.get_by_email(db, payload.email)
-    if user is None or not user.is_active:
-        raise HTTPException(status_code=400, detail="This code has expired. Ask for a new one.")
-    if not user.email_verified:
-        try:
-            email_codes.consume(db, user, "verify", payload.code)
-        except email_codes.CodeError as error:
-            raise HTTPException(status_code=400, detail=str(error)) from error
-        service.mark_verified(db, user)
-    else:
-        raise HTTPException(status_code=400, detail="This email is already verified. Sign in.")
-    return _token_for(db, user, payload.remember)
+    return _token_for(db, user, remember)
 
 
 @router.post("/resend-code", response_model=Message)
 def resend_code(payload: ResendCode, db: Session = Depends(get_db)) -> dict:
     user = service.get_by_email(db, payload.email)
     if user is not None and user.is_active:
-        if payload.purpose == "verify" and user.email_verified:
-            return {"message": GENERIC_CODE_SENT}
         try:
             email_codes.issue(db, user, payload.purpose)
         except email_codes.TooSoon as error:

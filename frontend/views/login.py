@@ -1,4 +1,4 @@
-"""Sign-in page: log in, sign up, email verification and password reset."""
+"""Sign-in page: log in, sign up and password reset."""
 
 import re
 
@@ -12,12 +12,11 @@ from api_client import (
     resend_code,
     reset_password,
     sign_in,
-    verify_email,
 )
 from auth_ui import apply_auth_styles, branding_panel
 from ui import DISCLAIMER
 
-VIEW = "auth_view"  # login | signup | verify | forgot | reset
+VIEW = "auth_view"  # login | signup | forgot | reset
 EMAIL = "auth_email"
 NOTICE = "auth_notice"
 REMEMBER = "auth_remember"
@@ -89,11 +88,7 @@ def login_view(options: dict) -> None:
             st.error("Enter your email and password.")
         else:
             error = sign_in(email.strip(), password, remember=remember)
-            if error and "verify your email" in error.lower():
-                st.session_state[EMAIL] = email.strip().lower()
-                resend_code(email.strip(), "verify")
-                go("verify", "Your email isn't verified yet. We've sent you a new code.")
-            elif error:
+            if error:
                 st.error(error)
             else:
                 st.rerun()
@@ -175,54 +170,13 @@ def signup_view(options: dict) -> None:
         if error:
             st.error(error)
             return
-        st.session_state[EMAIL] = email.strip().lower()
-        go("verify", f"Account created. We've sent a 6-digit code to {email.strip().lower()}.")
+        st.session_state.pop(VIEW, None)
+        st.rerun()
 
     text, link = st.columns([1.5, 1], vertical_alignment="center")
     text.markdown('<div class="cnx-switch">Already have an account?</div>', unsafe_allow_html=True)
     if link.button("Log In", key="link_login"):
         go("login")
-
-
-def verify_view(options: dict) -> None:
-    email = st.session_state.get(EMAIL, "")
-    st.markdown(
-        '<div class="cnx-card-title">Verify your email</div>'
-        f'<div class="cnx-card-sub">Enter the 6-digit code we sent to <b>{email}</b></div>',
-        unsafe_allow_html=True,
-    )
-    show_notice()
-    st.caption(code_hint(options))
-    with st.form("verify_form", border=False):
-        code = st.text_input(
-            "Verification Code",
-            placeholder="6-digit code",
-            max_chars=6,
-            label_visibility="collapsed",
-            autocomplete="one-time-code",
-        )
-        submitted = st.form_submit_button(
-            "Verify & Continue  →", type="primary", use_container_width=True
-        )
-    if submitted:
-        if not re.fullmatch(r"\d{6}", code.strip()):
-            st.error("Enter the 6 digits from the email.")
-        else:
-            error = verify_email(email, code.strip(), st.session_state.get(REMEMBER, False))
-            if error:
-                st.error(error)
-            else:
-                st.session_state.pop(VIEW, None)
-                st.rerun()
-    left, right = st.columns(2)
-    if left.button("Resend code", key="link_resend"):
-        error = resend_code(email, "verify")
-        if error:
-            st.error(error)
-        else:
-            st.success("A new code is on its way.")
-    if right.button("Use a different email", key="link_back_signup"):
-        go("signup")
 
 
 def forgot_view(options: dict) -> None:
@@ -312,7 +266,6 @@ def reset_view(options: dict) -> None:
 VIEWS = {
     "login": login_view,
     "signup": signup_view,
-    "verify": verify_view,
     "forgot": forgot_view,
     "reset": reset_view,
 }

@@ -80,6 +80,9 @@ cd frontend && streamlit run app.py   # UI on http://localhost:8501
 For the assistant, install [Ollama](https://ollama.com) and run
 `ollama pull llama3.1:8b && ollama pull nomic-embed-text`.
 
+To try the report upload and assistant, use the synthetic lab reports in
+[`samples/reports`](samples/reports/README.md) (normal, prediabetes and high-risk profiles).
+
 ## How it's put together
 
 ```

@@ -43,9 +43,6 @@ class Settings(BaseSettings):
     smtp_password: str | None = None
     smtp_from: str = "CuraNex AI <no-reply@curanex.local>"
     smtp_starttls: bool = True
-    # Social sign-in buttons are shown but disabled until these are configured.
-    google_client_id: str | None = None
-    apple_client_id: str | None = None
     # Optional first-run admin, created on startup if no users exist yet.
     admin_email: str | None = None
     admin_password: str | None = None

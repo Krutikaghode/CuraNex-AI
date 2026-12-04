@@ -49,15 +49,12 @@ class _NewAccount(BaseModel):
 class RegisterRequest(_NewAccount):
     """Self-registration. There is deliberately no role field: new accounts are clinicians."""
 
-    mobile: str = Field(pattern=r"^\+?[0-9][0-9 ()-]{6,18}$")
-    accept_terms: bool
+    mobile: str | None = Field(default=None, pattern=r"^\+?[0-9][0-9 ()-]{6,18}$")
 
-    @field_validator("accept_terms")
+    @field_validator("mobile", mode="before")
     @classmethod
-    def must_accept(cls, value: bool) -> bool:
-        if not value:
-            raise ValueError("Please accept the Terms and Privacy Policy.")
-        return value
+    def blank_is_none(cls, value):
+        return None if isinstance(value, str) and not value.strip() else value
 
 
 class RegisterResult(BaseModel):
@@ -101,8 +98,6 @@ class Message(BaseModel):
 class AuthOptions(BaseModel):
     signup_enabled: bool
     email_delivery: Literal["smtp", "log"]
-    google_enabled: bool
-    apple_enabled: bool
 
 
 class UserStatusUpdate(BaseModel):

@@ -13,7 +13,6 @@ NEW = {
     "full_name": "New Doc",
     "mobile": "+91 98765 43210",
     "password": "Fresh-pass-123",
-    "accept_terms": True,
 }
 
 
@@ -35,8 +34,6 @@ def test_options_describe_the_sign_in_page(anon_client):
     assert anon_client.get("/auth/options").json() == {
         "signup_enabled": True,
         "email_delivery": "log",
-        "google_enabled": False,
-        "apple_enabled": False,
     }
 
 
@@ -104,7 +101,7 @@ def test_resend_has_a_cool_down(anon_client, outbox, monkeypatch):
     "change",
     [
         {"role": "admin"},
-        {"accept_terms": False},
+        {"accept_terms": True},
         {"mobile": "call me"},
         {"password": "1234567890"},
         {"email": "not-an-email"},
@@ -164,3 +161,17 @@ def test_mail_failure_does_not_break_registration(anon_client, monkeypatch):
 
     monkeypatch.setattr(email_codes, "send_email", broken)
     assert anon_client.post("/auth/register", json=NEW).status_code == 201
+
+
+@pytest.mark.parametrize("mobile", [None, "", "   "])
+def test_mobile_is_optional(anon_client, outbox, mobile):
+    body = {k: v for k, v in NEW.items() if k != "mobile"}
+    if mobile is not None:
+        body["mobile"] = mobile
+    assert anon_client.post("/auth/register", json=body).status_code == 201
+    code = code_in(outbox[-1])
+    token = anon_client.post(
+        "/auth/verify-email", json={"email": NEW["email"], "code": code}
+    ).json()["access_token"]
+    me = anon_client.get("/auth/me", headers={"Authorization": f"Bearer {token}"}).json()
+    assert me["mobile"] is None

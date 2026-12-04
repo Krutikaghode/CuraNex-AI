@@ -6,8 +6,11 @@ from sqlalchemy.orm import Session
 
 from app.db.models import MedicalReport
 from app.db.session import get_db
+from app.rag.llm import LLMProvider, get_llm
+from app.reports.analysis import analyse
 from app.reports.extraction import UnsupportedFileError
-from app.schemas.report import ReportCount, ReportDetail, ReportSummary
+from app.reports.narrative import narrate
+from app.schemas.report import ReportAnalysis, ReportCount, ReportDetail, ReportSummary
 from app.services import patients as patient_service
 from app.services import reports as service
 
@@ -58,6 +61,31 @@ def report_count(db: Session = Depends(get_db)) -> dict:
 @router.get("/reports/{report_id}", response_model=ReportDetail)
 def report_detail(report_id: int, db: Session = Depends(get_db)) -> MedicalReport:
     return _report_or_404(db, report_id)
+
+
+@router.get("/reports/{report_id}/analysis", response_model=ReportAnalysis)
+def report_analysis(
+    report_id: int,
+    narrative: bool = False,
+    db: Session = Depends(get_db),
+    llm: LLMProvider = Depends(get_llm),
+) -> dict:
+    """Key lab values with normal/borderline/abnormal flags and a short summary.
+
+    With narrative=true the local LLM also writes a plain-language summary; if it is not
+    running, narrative is null and narrative_note says why.
+    """
+    report = _report_or_404(db, report_id)
+    result = analyse(report.text or "")
+    body = {"report_id": report.id, **result.to_dict()}
+    if narrative:
+        text, note = narrate(result, llm)
+        body.update(
+            narrative=text,
+            narrative_model=llm.chat_model if text else None,
+            narrative_note=note,
+        )
+    return body
 
 
 @router.get("/reports/{report_id}/file")
